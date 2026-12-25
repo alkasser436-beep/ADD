@@ -7,7 +7,6 @@ import com.example.data.ai.ExtractedLedgerResult
 import com.example.data.local.AppDatabase
 import com.example.data.local.LedgerEntryEntity
 import com.example.data.local.LedgerPageEntity
-import com.example.data.local.SampleSeedHelper
 import com.example.data.local.WorkshopAliasEntity
 import com.example.data.local.WorkshopEntity
 import com.example.data.util.ArabicTextNormalizer
@@ -42,10 +41,6 @@ class LedgerRepository(
     fun observeEntriesForPage(pageId: Long): Flow<List<LedgerEntryEntity>> = dao.observeEntriesByPage(pageId)
     fun observePagesForWorkshop(workshopId: Long): Flow<List<LedgerPageEntity>> = dao.observePagesByWorkshop(workshopId)
     fun observeEntriesForWorkshop(workshopId: Long): Flow<List<LedgerEntryEntity>> = dao.observeEntriesByWorkshop(workshopId)
-
-    suspend fun ensureSeedData() {
-        SampleSeedHelper.seedInitialDataIfEmpty(context, dao)
-    }
 
     /**
      * Resolves an extracted workshop name against the Alias Dictionary and
@@ -406,6 +401,19 @@ class LedgerRepository(
 
     fun shareExport(result: ExportResult) {
         ExportManager.shareExportedFile(context, result)
+    }
+
+    suspend fun deleteWorkshop(workshop: WorkshopEntity) {
+        val workshopPages = dao.getPagesByWorkshopOnce(workshop.id)
+        for (page in workshopPages) {
+            runCatching { File(page.enhancedImagePath).delete() }
+            runCatching { File(page.originalImagePath).delete() }
+        }
+        runCatching {
+            val folder = File(ImageProcessor.getWorkshopsRoot(context), workshop.folderName)
+            if (folder.exists()) folder.deleteRecursively()
+        }
+        dao.deleteWorkshop(workshop)
     }
 
     suspend fun deletePage(page: LedgerPageEntity) {

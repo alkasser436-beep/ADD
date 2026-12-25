@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Folder
@@ -97,6 +98,7 @@ fun WorkshopsScreen(
     onSaveEntry: (LedgerEntryEntity) -> Unit,
     onDeleteEntry: (LedgerEntryEntity) -> Unit,
     onCreateWorkshop: (String, String) -> Unit,
+    onDeleteWorkshop: (WorkshopEntity) -> Unit,
     onMergeWorkshops: (Long, Long) -> Unit,
     onExportClick: () -> Unit,
     onOpenReviewFilter: () -> Unit,
@@ -120,6 +122,10 @@ fun WorkshopsScreen(
                 onSaveEntry = onSaveEntry,
                 onDeleteEntry = onDeleteEntry,
                 onExportClick = onExportClick,
+                onDeleteWorkshop = {
+                    onDeleteWorkshop(summary.workshop)
+                    onSelectWorkshop(null)
+                },
                 onMergeInto = { targetId ->
                     onMergeWorkshops(selectedWorkshopId, targetId)
                     onSelectWorkshop(targetId)
@@ -290,10 +296,25 @@ fun WorkshopsScreen(
 
         if (summaries.isEmpty()) {
             item {
-                EmptyArchiveCard(
-                    title = "لا توجد ورشات بعد",
-                    subtitle = "اضغط على زر \"إضافة ورشة جديدة\" بالأعلى لتبدأ."
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 840.dp)
+                ) {
+                    EmptyArchiveCard(
+                        title = "لا توجد ورشات بعد",
+                        subtitle = "أضف أسماء ورشاتك بنفسك لتبدأ تصوير صفحات الدفتر وتحويلها إلى جداول."
+                    )
+                    Button(
+                        onClick = { showCreateDialog = true },
+                        modifier = Modifier
+                            .height(50.dp)
+                            .testTag("empty_add_first_workshop_button")
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("إضافة أول ورشة", fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         } else {
             items(summaries, key = { it.workshop.id }) { item ->
@@ -483,12 +504,14 @@ private fun WorkshopFolderDetailView(
     onSaveEntry: (LedgerEntryEntity) -> Unit,
     onDeleteEntry: (LedgerEntryEntity) -> Unit,
     onExportClick: () -> Unit,
+    onDeleteWorkshop: () -> Unit,
     onMergeInto: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
     var selectedSection by remember { mutableIntStateOf(0) } // 0 = الجدول, 1 = الصور
     var showMergeDialog by remember { mutableStateOf(false) }
+    var showDeleteWorkshopDialog by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<LedgerEntryEntity?>(null) }
 
     LazyColumn(
@@ -551,6 +574,16 @@ private fun WorkshopFolderDetailView(
                                     tint = MaterialTheme.colorScheme.onPrimary
                                 )
                             }
+                        }
+                        IconButton(
+                            onClick = { showDeleteWorkshopDialog = true },
+                            modifier = Modifier.testTag("delete_workshop_button")
+                        ) {
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = "حذف الورشة",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
@@ -842,6 +875,34 @@ private fun WorkshopFolderDetailView(
             },
             dismissButton = {
                 TextButton(onClick = { showMergeDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+
+    if (showDeleteWorkshopDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteWorkshopDialog = false },
+            title = { Text("حذف الورشة؟") },
+            text = {
+                Text("سيتم حذف \"${summary.workshop.canonicalName}\" مع جميع صورها وجداولها نهائياً.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteWorkshopDialog = false
+                        onDeleteWorkshop()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.testTag("confirm_delete_workshop")
+                ) {
+                    Text("حذف")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteWorkshopDialog = false }) { Text("إلغاء") }
             }
         )
     }

@@ -366,6 +366,11 @@ fun WorkshopLedgerApp(viewModel: LedgerViewModel = viewModel()) {
                             onSaveEntry = viewModel::updateEntry,
                             onDeleteEntry = viewModel::deleteEntry,
                             onCreateWorkshop = viewModel::addWorkshop,
+                            onDeleteWorkshop = { ws ->
+                                viewModel.deleteWorkshop(ws) {
+                                    selectedWorkshopId = null
+                                }
+                            },
                             onMergeWorkshops = viewModel::mergeWorkshops,
                             onExportClick = { showExportSheet = true },
                             onOpenReviewFilter = {

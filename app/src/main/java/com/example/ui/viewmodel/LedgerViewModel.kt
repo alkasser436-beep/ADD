@@ -166,12 +166,6 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            repository.ensureSeedData()
-        }
-    }
-
     fun clearStatusMessage() {
         _statusMessage.value = null
     }
@@ -372,6 +366,14 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val ok = repository.createWorkshop(name, notes)
             _statusMessage.value = if (ok) "تم إنشاء مجلد الورشة" else "اسم الورشة موجود مسبقاً أو غير صالح"
+        }
+    }
+
+    fun deleteWorkshop(workshop: WorkshopEntity, onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            repository.deleteWorkshop(workshop)
+            _statusMessage.value = "تم حذف الورشة: ${workshop.canonicalName}"
+            onDeleted()
         }
     }
 
