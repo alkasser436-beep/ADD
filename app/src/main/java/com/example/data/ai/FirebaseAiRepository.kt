@@ -187,11 +187,21 @@ class FirebaseAiRepository : AiRepository {
                 buffer.toString()
             }
         } catch (e: IllegalStateException) {
-            if (e.message.orEmpty().contains("FirebaseApp", ignoreCase = true) ||
-                e.message.orEmpty().contains("not initialized", ignoreCase = true)
+            val msg = e.message.orEmpty()
+            if (msg.contains("FirebaseApp", ignoreCase = true) ||
+                msg.contains("not initialized", ignoreCase = true)
             ) {
                 throw IllegalStateException(
                     "لم يتم تهيئة Firebase في هذه النسخة من التطبيق (ملف app/google-services.json غير مدمج في الـ APK). ادفع الملفات المحدّثة إلى GitHub وأعد بناء APK عبر Actions أو صدّره من AI Studio."
+                )
+            }
+            throw e
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (msg.contains("app check", ignoreCase = true)) {
+                throw IllegalStateException(
+                    "فشل التحقق من أمان التطبيق (Firebase App Check). على الهاتف، تأكد من دمج ملف firebase_applet_config.xml (مفتاح reCAPTCHA) أثناء البناء أو إضافة رمز التصحيح (Debug Token) في لوحة تحكم Firebase.",
+                    e
                 )
             }
             throw e
