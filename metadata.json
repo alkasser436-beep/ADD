@@ -1,0 +1,6 @@
+{
+  "name": "دفتر الورشات",
+  "description": "إدارة وأرشفة صور صفحات دفتر الورشات باستخدام الذكاء الاصطناعي لقراءة الخط اليدوي، وتنظيم المجلدات تلقائياً، والتصدير إلى Excel وCSV وSQLite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

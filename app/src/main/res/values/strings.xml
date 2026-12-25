@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">دفتر الورشات</string>
+    <string name="nav_dashboard">الرئيسية</string>
+    <string name="nav_workshops">الورشات</string>
+    <string name="nav_entries">كل الجداول</string>
+    <string name="nav_aliases">القاموس</string>
+    <string name="action_scan_page">إضافة صفحة</string>
+    <string name="action_capture_camera">التقاط بالكاميرا</string>
+    <string name="action_pick_gallery">اختيار من المعرض</string>
+    <string name="action_try_sample">تجربة صفحة نموذجية</string>
+    <string name="action_export">تصدير البيانات</string>
+    <string name="review_tag">[مراجعة]</string>
+    <string name="ai_firebase_notice">وضع المعاينة التجريبي: تم تجهيز قراءة رمز (عـــ) للعدد، ولكن قراءة صورك الحقيقية بخط اليد بالذكاء الاصطناعي تتطلب تفعيل Firebase AI Logic.</string>
+    <string name="cd_hero_banner">رسم توضيحي لدفتر الورشات وأرشفة الصفحات</string>
+    <string name="cd_empty_archive">مجلدات أرشيف فارغة</string>
+    <string name="cd_ledger_page">صورة صفحة الدفتر</string>
+    <string name="cd_back">رجوع</string>
+</resources>
