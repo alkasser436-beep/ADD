@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Compare
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Crop
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,10 +78,16 @@ fun ScanEnhanceScreen(
     val params = session.params
     val activeBitmap = if (session.showOriginal) session.originalBitmap else session.enhancedBitmap
 
+    val baseQuarterRotation = (params.rotationDegrees / 90f).roundToInt() * 90f
+    val fineDeskew = (params.rotationDegrees - baseQuarterRotation).coerceIn(-15f, 15f)
+
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.fillMaxSize()
+    ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = Modifier.fillMaxSize()
     ) {
         // Top header bar
         Row(
@@ -89,10 +97,18 @@ fun ScanEnhanceScreen(
                 .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
             IconButton(onClick = onCancel, modifier = Modifier.testTag("enhance_back_button")) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_back),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("تحسين الصفحة قبل القراءة", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = "تحسين الصفحة قبل القراءة",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
                 Text(
                     text = if (session.targetWorkshopName != null) {
                         "الورشة: ${session.targetWorkshopName} • ${if (session.showOriginal) "الأصلية" else "المحسّنة"}"
@@ -107,13 +123,21 @@ fun ScanEnhanceScreen(
                 onClick = onToggleShowOriginal,
                 modifier = Modifier.testTag("toggle_before_after")
             ) {
-                Icon(Icons.Outlined.Compare, contentDescription = "مقارنة قبل وبعد")
+                Icon(
+                    imageVector = Icons.Outlined.Compare,
+                    contentDescription = "مقارنة قبل وبعد",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
             IconButton(
-                onClick = { onUpdateParams(ImageEnhancementParams(contrast = 1f, brightness = 0f)) },
+                onClick = { onUpdateParams(ImageEnhancementParams(contrast = 1f, brightness = 0f, rotationDegrees = 0f)) },
                 modifier = Modifier.testTag("reset_enhancement")
             ) {
-                Icon(Icons.Outlined.RestartAlt, contentDescription = "إعادة ضبط")
+                Icon(
+                    imageVector = Icons.Outlined.RestartAlt,
+                    contentDescription = "إعادة ضبط",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
         }
 
@@ -170,7 +194,8 @@ fun ScanEnhanceScreen(
                                 text = if (scanState is ScanProcessingState.Extracting)
                                     "جارٍ قراءة البيانات وتنظيم المجلد..."
                                 else "جارٍ تجهيز الصورة...",
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -198,11 +223,30 @@ fun ScanEnhanceScreen(
                     AiFirebaseNoticeBanner()
                 }
                 if (scanState is ScanProcessingState.Error) {
-                    Text(
-                        text = scanState.message,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier.padding(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(18.dp).padding(top = 2.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = scanState.message,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
                 }
 
                 // Quick mode toggles & 90° rotation
@@ -249,12 +293,17 @@ fun ScanEnhanceScreen(
                     range = 0.7f..2.1f,
                     onValueChange = { onUpdateParams(params.copy(contrast = it)) }
                 )
+                val formattedDeskew = if (kotlin.math.abs(fineDeskew) < 0.05f) "0.0°"
+                else "${String.format(java.util.Locale.US, "%.1f", fineDeskew)}°"
                 LabeledSlider(
                     label = "إزالة الميلان (Deskew)",
-                    valueText = "${String.format(java.util.Locale.US, "%.1f", params.rotationDegrees % 90f)}°",
-                    value = params.rotationDegrees.coerceIn(-15f, 15f),
-                    range = -15f..15f,
-                    onValueChange = { onUpdateParams(params.copy(rotationDegrees = it)) }
+                    valueText = formattedDeskew,
+                    value = fineDeskew + 15f,
+                    range = 0f..30f,
+                    onValueChange = { shifted ->
+                        val nextFine = (shifted - 15f).coerceIn(-15f, 15f)
+                        onUpdateParams(params.copy(rotationDegrees = baseQuarterRotation + nextFine))
+                    }
                 )
                 LabeledSlider(
                     label = "قص حواف الصفحة",
@@ -298,6 +347,7 @@ fun ScanEnhanceScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -313,13 +363,26 @@ private fun LabeledSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
-            Text(valueText, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
         Slider(
-            value = value,
+            value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValueChange,
             valueRange = range,
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            ),
             modifier = Modifier.fillMaxWidth()
         )
     }

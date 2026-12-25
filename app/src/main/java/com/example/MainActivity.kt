@@ -202,24 +202,30 @@ fun WorkshopLedgerApp(viewModel: LedgerViewModel = viewModel()) {
     }
 
     if (isEnhancing) {
-        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            ScanEnhanceScreen(
-                session = scanSession,
-                scanState = scanState,
-                isPlaceholderAi = viewModel.isPlaceholderAi,
-                onUpdateParams = viewModel::updateEnhancementParams,
-                onToggleShowOriginal = viewModel::toggleShowOriginal,
-                onProcessAndArchive = {
-                    viewModel.processAndArchiveCurrentScan { newPageId ->
+        androidx.compose.material3.Surface(
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                ScanEnhanceScreen(
+                    session = scanSession,
+                    scanState = scanState,
+                    isPlaceholderAi = viewModel.isPlaceholderAi,
+                    onUpdateParams = viewModel::updateEnhancementParams,
+                    onToggleShowOriginal = viewModel::toggleShowOriginal,
+                    onProcessAndArchive = {
+                        viewModel.processAndArchiveCurrentScan { newPageId ->
+                            isEnhancing = false
+                            reviewPageId = newPageId
+                        }
+                    },
+                    onCancel = {
+                        viewModel.clearScanSession()
                         isEnhancing = false
-                        reviewPageId = newPageId
                     }
-                },
-                onCancel = {
-                    viewModel.clearScanSession()
-                    isEnhancing = false
-                }
-            )
+                )
+            }
         }
         return
     }
@@ -231,21 +237,27 @@ fun WorkshopLedgerApp(viewModel: LedgerViewModel = viewModel()) {
         val pageEntries by remember(pageId) { viewModel.observeEntriesForPage(pageId) }
             .collectAsStateWithLifecycle(initialValue = emptyList())
 
-        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            PageReviewScreen(
-                page = activePage,
-                entries = pageEntries,
-                workshops = workshops,
-                onBack = { reviewPageId = null },
-                onVerifyOneTap = viewModel::verifyEntryOneTap,
-                onSaveEntry = viewModel::updateEntry,
-                onDeleteEntry = viewModel::deleteEntry,
-                onAddManualEntry = viewModel::addManualEntryToPage,
-                onReassignWorkshop = viewModel::reassignPageToWorkshop,
-                onDeletePage = { page ->
-                    viewModel.deletePage(page) { reviewPageId = null }
-                }
-            )
+        androidx.compose.material3.Surface(
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                PageReviewScreen(
+                    page = activePage,
+                    entries = pageEntries,
+                    workshops = workshops,
+                    onBack = { reviewPageId = null },
+                    onVerifyOneTap = viewModel::verifyEntryOneTap,
+                    onSaveEntry = viewModel::updateEntry,
+                    onDeleteEntry = viewModel::deleteEntry,
+                    onAddManualEntry = viewModel::addManualEntryToPage,
+                    onReassignWorkshop = viewModel::reassignPageToWorkshop,
+                    onDeletePage = { page ->
+                        viewModel.deletePage(page) { reviewPageId = null }
+                    }
+                )
+            }
         }
         return
     }

@@ -148,4 +148,18 @@ object ArabicTextNormalizer {
             .trim()
         return cleaned.ifBlank { rawLine.trim() } to qty
     }
+
+    /**
+     * Detects and strips a bare stretched `عـــ` / `عـ` / `عدد` at the end of a line
+     * when no quantity number was written above or next to it.
+     * Returns Pair(cleanedDescription, foundBareAin).
+     */
+    fun stripTrailingBareAin(rawLine: String): Pair<String, Boolean> {
+        val bareAinRegex = Regex("(?:\\s+|^)(?:ع[ـ\\-/:]+|عدد[\\s:]*|ع)\\s*$")
+        val match = bareAinRegex.find(rawLine.trim()) ?: return rawLine.trim() to false
+        val cleaned = rawLine.trim().removeRange(match.range)
+            .replace(MULTI_SPACE_REGEX, " ")
+            .trim()
+        return cleaned.ifBlank { rawLine.trim() } to true
+    }
 }

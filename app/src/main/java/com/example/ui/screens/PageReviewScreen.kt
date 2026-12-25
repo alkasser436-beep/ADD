@@ -101,7 +101,12 @@ fun PageReviewScreen(
     var showAddRowDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.fillMaxSize()
+    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         // Header bar
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -110,12 +115,17 @@ fun PageReviewScreen(
                 .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
             IconButton(onClick = onBack, modifier = Modifier.testTag("review_back_button")) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_back),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = currentWorkshop?.canonicalName ?: page.extractedWorkshopRaw,
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -131,13 +141,21 @@ fun PageReviewScreen(
                 onClick = { showOriginal = !showOriginal },
                 modifier = Modifier.testTag("review_toggle_original")
             ) {
-                Icon(Icons.Outlined.Compare, contentDescription = "تبديل الأصلية والمحسنة")
+                Icon(
+                    imageVector = Icons.Outlined.Compare,
+                    contentDescription = "تبديل الأصلية والمحسنة",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
             IconButton(
                 onClick = { showMoveDialog = true },
                 modifier = Modifier.testTag("review_move_folder")
             ) {
-                Icon(Icons.Outlined.DriveFileMove, contentDescription = "نقل لمجلد ورشة أخرى")
+                Icon(
+                    imageVector = Icons.Outlined.DriveFileMove,
+                    contentDescription = "نقل لمجلد ورشة أخرى",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
             IconButton(
                 onClick = { showDeleteConfirm = true },
@@ -212,6 +230,7 @@ fun PageReviewScreen(
                 }
             }
         }
+    }
     }
 
     editingEntry?.let { entry ->
@@ -381,11 +400,17 @@ private fun ZoomableLedgerImagePane(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Icon(Icons.Outlined.ZoomIn, contentDescription = null, modifier = Modifier.size(14.dp))
+                Icon(
+                    imageVector = Icons.Outlined.ZoomIn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(14.dp)
+                )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = if (isOriginal) "الأصلية (اسحب للتكبير)" else "المحسّنة (اسحب للتكبير)",
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

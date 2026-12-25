@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ai.FirebaseAiRepository
 import com.example.data.local.AppDatabase
+import com.google.firebase.FirebaseApp
 import com.example.data.local.LedgerEntryEntity
 import com.example.data.local.LedgerPageEntity
 import com.example.data.local.SampleSeedHelper
@@ -270,6 +271,12 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun processAndArchiveCurrentScan(onArchived: (Long) -> Unit) {
         val session = _scanSession.value ?: return
+        if (FirebaseApp.getApps(getApplication()).isEmpty()) {
+            _scanState.value = ScanProcessingState.Error(
+                "لم يتم تهيئة Firebase في هذه النسخة من التطبيق (ملف app/google-services.json غير مدمج في الـ APK). ادفع الملفات المحدّثة إلى GitHub وأعد بناء APK من تبويب Actions."
+            )
+            return
+        }
         viewModelScope.launch {
             try {
                 _scanState.value = ScanProcessingState.Extracting

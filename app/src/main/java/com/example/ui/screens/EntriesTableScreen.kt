@@ -280,29 +280,43 @@ fun LedgerEntryRowCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     // Bold highlighted badge showing the parsed `عـــ` count!
+                    val qtyMissing = entry.quantity.isBlank()
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = if (qtyMissing) MaterialTheme.colorScheme.errorContainer
+                        else MaterialTheme.colorScheme.primaryContainer,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "عـــ العدد: ${entry.quantity}",
+                            text = if (qtyMissing) "عـــ العدد: غير محدد" else "عـــ العدد: ${entry.quantity}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = if (qtyMissing) MaterialTheme.colorScheme.onErrorContainer
+                            else MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = formatCurrency(entry.totalAmount, entry.currency),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isPendingReview) MaterialTheme.colorScheme.onTertiaryContainer
-                        else MaterialTheme.colorScheme.secondary
-                    )
-                    ConfidenceBadge(score = entry.amountConfidence, label = "ثقة")
+                    if (entry.totalAmount > 0.0) {
+                        Text(
+                            text = formatCurrency(entry.totalAmount, entry.currency),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isPendingReview) MaterialTheme.colorScheme.onTertiaryContainer
+                            else MaterialTheme.colorScheme.secondary
+                        )
+                        ConfidenceBadge(score = entry.amountConfidence, label = "ثقة")
+                    } else {
+                        Text(
+                            text = "بدون سعر",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        val effectiveConf = minOf(entry.itemConfidence, entry.quantityConfidence)
+                        ConfidenceBadge(score = effectiveConf, label = "ثقة")
+                    }
                 }
             }
 

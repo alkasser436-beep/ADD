@@ -62,16 +62,16 @@ class FirebaseAiRepository : AiRepository {
             ),
             "itemConfidence" to Schema.integer(description = "نسبة الثقة في قراءة وصف المادة من 0 إلى 100"),
             "quantity" to Schema.string(
-                description = "العدد أو الكمية. إذا وُجد رمز عـــ أو عـ أو ع/ أو عدد وعليه أو بجانبه رقم في نفس السطر فاستخرج الرقم هنا بالأرقام الإنجليزية (0-9)."
+                description = "العدد أو الكمية بالأرقام الإنجليزية (0-9). إذا وُجد رمز عـــ وعليه/فوقه/بجانبه رقم فاستخرج الرقم هنا. إذا وُجد عـــ بدون رقم فاجعله نصاً فارغاً \"\"."
             ),
-            "quantityConfidence" to Schema.integer(description = "نسبة الثقة في قراءة العدد/الكمية من 0 إلى 100"),
+            "quantityConfidence" to Schema.integer(description = "نسبة الثقة في قراءة العدد/الكمية من 0 إلى 100 (0 إذا كان العدد مفقوداً)"),
             "unitPrice" to Schema.double(description = "سعر الوحدة إن وجد، وإلا 0"),
             "totalAmount" to Schema.double(description = "المبلغ الإجمالي لهذا السطر، وإلا 0"),
             "amountConfidence" to Schema.integer(description = "نسبة الثقة في قراءة المبلغ من 0 إلى 100"),
             "currency" to Schema.string(description = "العملة مثل ر.س أو ج.م أو د.أ أو USD. الافتراضي ر.س"),
             "entryDate" to Schema.string(description = "تاريخ السطر بصيغة YYYY-MM-DD إن وجد"),
             "dateConfidence" to Schema.integer(description = "نسبة الثقة في قراءة التاريخ من 0 إلى 100"),
-            "needsReview" to Schema.boolean(description = "true إذا كان الخط غير واضح أو أي رقم/كلمة مشكوك بها"),
+            "needsReview" to Schema.boolean(description = "true إذا كان الخط غير واضح أو العدد مفقوداً بجانب عـــ أو أي رقم/كلمة مشكوك بها. لا تجعلها true لمجرد غياب السعر."),
             "reviewNote" to Schema.string(description = "سبب المراجعة بالعربية باختصار إن كانت needsReview=true، وإلا نص فارغ")
         )
     )
@@ -164,8 +164,9 @@ class FirebaseAiRepository : AiRepository {
                 appendLine("الورشات المسجّلة مسبقاً لتوحيد التهجئة إن تطابقت: ${knownWorkshops.joinToString("، ")}.")
             }
             appendLine("تاريخ اليوم المرجعي إن لم يظهر تاريخ في الصفحة: $today")
-            appendLine("تذكير حاسم: رمز \"عـــ\" أو \"عـ\" أو \"ع/\" أو \"عدد\" وعليه أو بجانبه رقم في نفس السطر يعني عدد/كمية المادة في ذلك السطر، فضعه في حقل quantity بالأرقام الإنجليزية (0-9).")
-            appendLine("اقرأ كل بند كصف منفصل في items. إذا لم يُكتب سعر فضع unitPrice=0 و totalAmount=0 ولا تختلق أرقاماً.")
+            appendLine("تذكير حاسم لرمز (عـــ): الرقم غالباً مكتوب فوق ذيل حرف \"عـــ\" الممدود أو بجانبه مباشرة ويعني كمية المادة في نفس السطر، فضعه في quantity بالأرقام الإنجليزية (0-9). إذا كان \"عـــ\" فارغاً بدون رقم اترك quantity=\"\" وضع needsReview=true.")
+            appendLine("احفظ الماركات والمقاسات الإنجليزية والعربية معاً (مثل cm50، ono، KDS، ايكوتاك)، وتجاهل العلامات المائية الباهتة في خلفية الدفتر والأسطر المقصوصة من صفحة سابقة.")
+            appendLine("اقرأ كل بند كصف منفصل في items. إذا لم يُكتب سعر فضع unitPrice=0 و totalAmount=0 ولا تختلق أرقاماً ولا ترفع needsReview لمجرد غياب السعر.")
             appendLine("أي كلمة أو رقم مشكوك فيه ضع عليه needsReview=true وخفّض نسبة الثقة وأضف ملاحظة واضحة في reviewNote.")
         }
 
@@ -174,15 +175,26 @@ class FirebaseAiRepository : AiRepository {
             text(promptText)
         }
 
-        val rawJson = runWithFallback { model ->
-            val buffer = StringBuilder()
-            model.generateContentStream(inputContent).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    buffer.append(delta)
+        val rawJson = try {
+            runWithFallback { model ->
+                val buffer = StringBuilder()
+                model.generateContentStream(inputContent).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        buffer.append(delta)
+                    }
                 }
+                buffer.toString()
             }
-            buffer.toString()
+        } catch (e: IllegalStateException) {
+            if (e.message.orEmpty().contains("FirebaseApp", ignoreCase = true) ||
+                e.message.orEmpty().contains("not initialized", ignoreCase = true)
+            ) {
+                throw IllegalStateException(
+                    "لم يتم تهيئة Firebase في هذه النسخة من التطبيق (ملف app/google-services.json غير مدمج في الـ APK). ادفع الملفات المحدّثة إلى GitHub وأعد بناء APK عبر Actions أو صدّره من AI Studio."
+                )
+            }
+            throw e
         }
 
         if (rawJson.isBlank()) {
@@ -213,14 +225,17 @@ class FirebaseAiRepository : AiRepository {
                 val parsedAin = ArabicTextNormalizer.parseAinQuantityNotation(desc)
                 if (parsedAin != null) {
                     desc = parsedAin.first
-                    if (qtyRaw.isBlank() || qtyRaw == "1") {
+                    if (qtyRaw.isBlank()) {
                         qtyRaw = parsedAin.second
                     }
                 }
-                if (qtyRaw.isBlank()) qtyRaw = "1"
+                // Strip trailing bare `عـــ` with no quantity written
+                val (strippedDesc, hasBareAin) = ArabicTextNormalizer.stripTrailingBareAin(desc)
+                desc = strippedDesc
+                val missingQuantity = qtyRaw.isBlank()
 
                 val itemConf = obj.optInt("itemConfidence", 70).coerceIn(0, 100)
-                val qtyConf = obj.optInt("quantityConfidence", 70).coerceIn(0, 100)
+                val qtyConf = if (missingQuantity) 0 else obj.optInt("quantityConfidence", 70).coerceIn(0, 100)
                 val unitPrice = obj.optDouble("unitPrice", 0.0).takeIf { !it.isNaN() } ?: 0.0
                 val totalAmountRaw = obj.optDouble("totalAmount", 0.0).takeIf { !it.isNaN() } ?: 0.0
                 val qtyNumeric = qtyRaw.toDoubleOrNull()
@@ -236,8 +251,14 @@ class FirebaseAiRepository : AiRepository {
                 )
                 val entryDateConf = obj.optInt("dateConfidence", dateConfidence).coerceIn(0, 100)
                 val needsReview = obj.optBoolean("needsReview", false) ||
-                    itemConf < 75 || qtyConf < 75 || (totalAmount > 0.0 && amountConf < 75)
-                val reviewNote = obj.optString("reviewNote").trim()
+                    missingQuantity || itemConf < 75 || qtyConf < 75 || (totalAmount > 0.0 && amountConf < 75)
+                val rawReviewNote = obj.optString("reviewNote").trim()
+                val reviewNote = when {
+                    rawReviewNote.isNotBlank() -> rawReviewNote
+                    missingQuantity && hasBareAin -> "العدد غير مكتوب بجانب رمز عـــ"
+                    missingQuantity -> "العدد/الكمية غير واضحة في السطر"
+                    else -> ""
+                }
 
                 extractedItems.add(
                     ExtractedLineItem(
