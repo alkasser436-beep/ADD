@@ -57,6 +57,7 @@ import com.example.data.local.WorkshopEntity
 import com.example.data.util.ArabicTextNormalizer
 import com.example.ui.components.ConfidenceBadge
 import com.example.ui.components.EmptyArchiveCard
+import com.example.ui.components.LedgerDataTable
 import com.example.ui.components.ReviewStatusBadge
 import com.example.ui.components.formatCurrency
 import com.example.ui.viewmodel.EntryFilterMode
@@ -171,23 +172,26 @@ fun EntriesTableScreen(
                 subtitle = "جرّب تغيير البحث أو الفلتر، أو افتح ورشة وأضف صورة من الدفتر."
             )
         } else {
+            val workshopNamesById = remember(workshops) {
+                workshops.associate { it.id to it.canonicalName }
+            }
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(entries, key = { it.id }) { entry ->
-                    val isPending = entry.needsReview && !entry.isManuallyVerified
-                    val workshopName = workshopMap[entry.workshopId]?.canonicalName ?: "ورشة"
-                    LedgerEntryRowCard(
-                        entry = entry,
-                        workshopName = workshopName,
-                        isPendingReview = isPending,
-                        onVerifyOneTap = { onVerifyOneTap(entry) },
-                        onEditClick = { editingEntry = entry },
-                        onViewImageClick = { onOpenPageReview(entry.pageId) },
-                        modifier = Modifier.fillMaxWidth().widthIn(max = 840.dp)
+                item {
+                    LedgerDataTable(
+                        entries = entries,
+                        workshopNamesById = workshopNamesById,
+                        showWorkshopColumn = true,
+                        showDateColumn = true,
+                        showPrices = true,
+                        onVerifyOneTap = onVerifyOneTap,
+                        onEditClick = { editingEntry = it },
+                        onViewImageClick = { onOpenPageReview(it.pageId) },
+                        modifier = Modifier.fillMaxWidth().widthIn(max = 960.dp)
                     )
                 }
                 item { Spacer(modifier = Modifier.height(36.dp)) }
@@ -389,51 +393,66 @@ fun EditEntryDialog(
 ) {
     var description by remember(entry.id) { mutableStateOf(entry.itemDescription.replace("[مراجعة]", "").trim()) }
     var quantity by remember(entry.id) { mutableStateOf(entry.quantity) }
-    var amountText by remember(entry.id) { mutableStateOf(entry.totalAmount.toString()) }
+    var unitPriceText by remember(entry.id) {
+        mutableStateOf(if (entry.unitPrice > 0.0) entry.unitPrice.toString() else "")
+    }
+    var amountText by remember(entry.id) {
+        mutableStateOf(if (entry.totalAmount > 0.0) entry.totalAmount.toString() else "")
+    }
     var dateText by remember(entry.id) { mutableStateOf(entry.entryDate) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("تعديل البند والعدد (عـــ)") },
+        title = { Text("تعديل الصف والعدد (عـــ)") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("وصف المادة / البند (يمكن كتابة عـــ 5)") },
+                    label = { Text("الصنف / المادة (يمكن كتابة عـــ 5)") },
                     modifier = Modifier.fillMaxWidth().testTag("edit_desc_input")
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = quantity,
                         onValueChange = { quantity = it },
-                        label = { Text("العدد (عـــ)") },
+                        label = { Text("العدد") },
                         singleLine = true,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(0.9f)
                     )
+                    OutlinedTextField(
+                        value = unitPriceText,
+                        onValueChange = { unitPriceText = it },
+                        label = { Text("الإفرادي") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1.1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = amountText,
                         onValueChange = { amountText = it },
-                        label = { Text("المبلغ (${entry.currency})") },
+                        label = { Text("الإجمالي (${entry.currency})") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f).testTag("edit_amount_input")
                     )
+                    OutlinedTextField(
+                        value = dateText,
+                        onValueChange = { dateText = it },
+                        label = { Text("التاريخ") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                OutlinedTextField(
-                    value = dateText,
-                    onValueChange = { dateText = it },
-                    label = { Text("التاريخ (YYYY-MM-DD)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 TextButton(
                     onClick = onDelete,
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("حذف البند", color = MaterialTheme.colorScheme.error)
+                    Text("حذف الصف", color = MaterialTheme.colorScheme.error)
                 }
             }
         },
@@ -443,13 +462,19 @@ fun EditEntryDialog(
                     val parsedAin = ArabicTextNormalizer.parseAinQuantityNotation(description)
                     val cleanDesc = parsedAin?.first ?: description.trim()
                     val cleanQty = parsedAin?.second ?: ArabicTextNormalizer.normalizeDigits(quantity.trim())
-                    val parsedAmount = ArabicTextNormalizer.normalizeDigits(amountText).toDoubleOrNull() ?: entry.totalAmount
+                    val qtyNum = cleanQty.toDoubleOrNull()
+                    val parsedUnit = ArabicTextNormalizer.normalizeDigits(unitPriceText.trim()).toDoubleOrNull() ?: 0.0
+                    val rawTotal = ArabicTextNormalizer.normalizeDigits(amountText.trim()).toDoubleOrNull() ?: 0.0
+                    val finalTotal = if (rawTotal > 0.0) rawTotal
+                    else if (parsedUnit > 0.0 && qtyNum != null) parsedUnit * qtyNum
+                    else 0.0
+                    val finalUnit = if (parsedUnit > 0.0) parsedUnit else if (qtyNum != null && qtyNum > 0.0 && finalTotal > 0.0) finalTotal / qtyNum else 0.0
                     onSave(
                         entry.copy(
                             itemDescription = cleanDesc.ifBlank { entry.itemDescription },
-                            quantity = cleanQty.ifBlank { "1" },
-                            totalAmount = parsedAmount,
-                            unitPrice = parsedAmount,
+                            quantity = cleanQty,
+                            unitPrice = finalUnit,
+                            totalAmount = finalTotal,
                             entryDate = dateText.trim().ifBlank { entry.entryDate },
                             needsReview = false,
                             isManuallyVerified = true,

@@ -75,6 +75,7 @@ import com.example.data.local.WorkshopEntity
 import com.example.ui.components.AiFirebaseNoticeBanner
 import com.example.ui.components.ConfidenceBadge
 import com.example.ui.components.EmptyArchiveCard
+import com.example.ui.components.LedgerDataTable
 import com.example.ui.components.ReviewStatusBadge
 import com.example.ui.components.formatCurrency
 import com.example.ui.viewmodel.DashboardMetrics
@@ -711,48 +712,15 @@ private fun WorkshopFolderDetailView(
                     )
                 }
             } else {
-                // Crisp table column header banner
                 item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().widthIn(max = 840.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                "المادة / البند",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                modifier = Modifier.weight(1.6f)
-                            )
-                            Text(
-                                "العدد (عـــ)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                modifier = Modifier.weight(0.75f)
-                            )
-                            Text(
-                                "المبلغ",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                modifier = Modifier.weight(0.85f)
-                            )
-                        }
-                    }
-                }
-
-                items(entries, key = { it.id }) { entry ->
-                    val isPending = entry.needsReview && !entry.isManuallyVerified
-                    LedgerEntryRowCard(
-                        entry = entry,
-                        workshopName = null,
-                        isPendingReview = isPending,
-                        onVerifyOneTap = { onVerifyOneTap(entry) },
-                        onEditClick = { editingEntry = entry },
-                        onViewImageClick = { onOpenPageReview(entry.pageId) },
+                    LedgerDataTable(
+                        entries = entries,
+                        showWorkshopColumn = false,
+                        showDateColumn = true,
+                        showPrices = true,
+                        onVerifyOneTap = onVerifyOneTap,
+                        onEditClick = { editingEntry = it },
+                        onViewImageClick = { onOpenPageReview(it.pageId) },
                         modifier = Modifier.fillMaxWidth().widthIn(max = 840.dp)
                     )
                 }

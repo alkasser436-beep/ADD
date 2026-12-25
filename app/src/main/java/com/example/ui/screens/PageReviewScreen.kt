@@ -67,6 +67,7 @@ import com.example.data.local.LedgerPageEntity
 import com.example.data.local.WorkshopEntity
 import com.example.ui.components.AiFirebaseNoticeBanner
 import com.example.ui.components.ConfidenceBadge
+import com.example.ui.components.LedgerDataTable
 import com.example.ui.components.ReviewStatusBadge
 import com.example.ui.components.formatCurrency
 import java.io.File
@@ -483,8 +484,10 @@ private fun ReviewEntriesPane(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        val pageCurrency = entries.firstOrNull { it.totalAmount > 0.0 }?.currency ?: "ر.س"
                         Text(
-                            text = "إجمالي الصفحة: ${formatCurrency(pageTotal)}",
+                            text = if (pageTotal > 0.0) "إجمالي الصفحة: ${formatCurrency(pageTotal, pageCurrency)}"
+                            else "عدد الأصناف: ${entries.size}",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -504,14 +507,19 @@ private fun ReviewEntriesPane(
             }
         }
 
-        items(entries, key = { it.id }) { entry ->
-            LedgerEntryRowCard(
-                entry = entry,
-                workshopName = null,
-                isPendingReview = entry.needsReview && !entry.isManuallyVerified,
-                onVerifyOneTap = { onVerifyOneTap(entry) },
-                onEditClick = { onEditClick(entry) }
-            )
+        if (entries.isNotEmpty()) {
+            item {
+                LedgerDataTable(
+                    entries = entries,
+                    showWorkshopColumn = false,
+                    showDateColumn = false,
+                    showPrices = true,
+                    onVerifyOneTap = onVerifyOneTap,
+                    onEditClick = onEditClick,
+                    onViewImageClick = null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
