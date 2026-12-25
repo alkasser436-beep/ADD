@@ -20,17 +20,18 @@
 ```text
 app/src/main/java/com/example/
 ├── MainActivity.kt                  # الواجهة الرئيسية والتنقل المتجاوب (RTL)
+├── AppCheckInit.kt                  # تهيئة Firebase App Check (Debug / reCAPTCHA)
 ├── data/
 │   ├── ai/
-│   │   ├── AiRepository.kt          # واجهة قراءة الصفحات بالذكاء الاصطناعي
-│   │   └── PlaceholderAiRepository.kt # تنفيذ تجريبي مع تنبيه واضح لحين تفعيل Firebase
+│   │   ├── AiRepository.kt          # واجهة وقواعد قراءة الدفتر بالذكاء الاصطناعي
+│   │   └── FirebaseAiRepository.kt  # تنفيذ Gemini Vision عبر Firebase AI Logic
 │   ├── local/                       # Room SQLite (Entities, DAO, Database, SampleSeedHelper)
 │   ├── repository/                  # LedgerRepository (دمج SQLite والقاموس والأرشفة)
 │   └── util/                        # ArabicTextNormalizer, ImageProcessor, ExportManager
 └── ui/
-    ├── theme/                       # Material 3 Warm Archival Ledger + Cairo & IBM Plex Sans Arabic
+    ├── theme/                       # Material 3 High-Contrast Royal/Emerald + Cairo & IBM Plex Sans Arabic
     ├── components/                  # مكونات مشتركة (ConfidenceBadge, ReviewStatusBadge, Sheets)
-    ├── screens/                     # Dashboard, Workshops, EntriesTable, AliasDictionary, ScanEnhance, PageReview
+    ├── screens/                     # Workshops, EntriesTable, AliasDictionary, ScanEnhance, PageReview
     └── viewmodel/                   # LedgerViewModel (StateFlow / MVVM)
 ```
 
@@ -38,11 +39,14 @@ app/src/main/java/com/example/
 التطبيق متصل مباشرة بنموذج **Gemini Vision** عبر **Firebase AI Logic** مع **App Check** (بدون الحاجة لمفتاح API داخل الكود):
 - **النموذج الأساسي:** `gemini-4-hydrogen` مع `ThinkingLevel.LOW` ومخطط JSON صارم (`responseSchema`).
 - **النموذج البديل التلقائي:** `gemini-3.5-flash-lite` مع `ThinkingLevel.MINIMAL` عند أي مهلة أو ضغط مؤقت (429 / 503 / 504).
-- **فهم رمز `عـــ`:** يتضمن موجّه النظام قاعدة صريحة لتحويل رمز **`عـــ`** (أو `عـ` أو `عدد`) وعليه رقم في نفس السطر إلى خانة العدد/الكمية بالأرقام القياسية (`0-9`).
+- **فهم رمز `عـــ`:** يتضمن موجّه النظام قاعدة صريحة لتحويل الأرقام المكتوبة فوق ذيل **`عـــ`** (أو `عـ` أو `عدد`) في نفس السطر إلى خانة العدد/الكمية بالأرقام القياسية (`0-9`)، وتمييز الأسطر التي لا تحتوي على عدد (مثل `جوان عـــ`) للمراجعة دون اختلاق رقم.
 - **شفافية الثقة:** يُرجع النموذج نسبة ثقة (`0-100`) لكل حقل ويضع علامة **`[مراجعة]`** على أي كلمة أو رقم غير واضح للمراجعة جنباً إلى جنب مع الصورة.
 
 ## بناء وتحميل ملف APK عبر GitHub Actions
 يحتوي المشروع على ملف جاهز `.github/workflows/main.yml`:
 1. ارفع المشروع إلى مستودع GitHub (عبر زر **GitHub** في المنصة).
-2. افتح تبويب **Actions** في GitHub، وسيبدأ سير العمل **Build Android APK** تلقائياً (أو اضغط **Run workflow**).
-3. بعد اكتمال البناء، انزل إلى قسم **Artifacts** وحمّل ملف `workshop-ledger-debug-apk` وفك ضغطه لتثبيت `app-debug.apk` على هاتفك.
+2. أضف ملف `app/google-services.json` لتهيئة Firebase أثناء البناء عبر إحدى الطريقتين:
+   - **الطريقة الموصى بها (Secret):** في GitHub ادخل إلى **Settings → Secrets and variables → Actions → New repository secret**، وأضف سراً باسم `GOOGLE_SERVICES_JSON` يحتوي على نص ملف `app/google-services.json` (يمكنك أيضاً إضافة `GOOGLE_SERVICES_JSON_BASE64` أو `FIREBASE_APPLET_CONFIG_XML` لنسخ Release).
+   - **أو رفع مباشر (للمستودعات الخاصة):** ارفع `app/google-services.json` داخل مجلد `app/` في المستودع.
+3. افتح تبويب **Actions** في GitHub، وسيبدأ سير العمل **Build Android APK** تلقائياً (أو اضغط **Run workflow**).
+4. بعد اكتمال البناء، انزل إلى قسم **Artifacts** وحمّل ملف `workshop-ledger-debug-apk` وفك ضغطه لتثبيت `app-debug.apk` على هاتفك.
